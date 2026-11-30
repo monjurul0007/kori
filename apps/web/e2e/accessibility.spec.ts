@@ -2,26 +2,14 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 
 import { expect, SIGNED_OUT_STATE, test, waitUntilSettled } from "./fixtures";
-import { DASHBOARD_DEFINITION_LIST } from "./knownFindings";
 import { ADD_BUTTON_NAME, LOGIN_ROUTE, SIGNED_IN_ROUTES } from "./routes";
 
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21aa"];
 const BLOCKING_IMPACTS = new Set(["serious", "critical"]);
 const COLOR_SCHEMES = ["light", "dark"] as const;
 
-interface KnownExemptions {
-  skippedRules?: readonly string[];
-  excludedSelector?: string;
-}
-
-async function expectNoBlockingViolations(
-  page: Page,
-  exemptions: KnownExemptions = {},
-): Promise<void> {
-  let builder = new AxeBuilder({ page }).withTags(WCAG_TAGS);
-  if (exemptions.skippedRules) builder = builder.disableRules([...exemptions.skippedRules]);
-  if (exemptions.excludedSelector) builder = builder.exclude(exemptions.excludedSelector);
-  const { violations } = await builder.analyze();
+async function expectNoBlockingViolations(page: Page): Promise<void> {
+  const { violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
   const blocking = violations
     .filter((violation) => BLOCKING_IMPACTS.has(violation.impact ?? ""))
     .map((violation) => ({
@@ -30,10 +18,6 @@ async function expectNoBlockingViolations(
       targets: violation.nodes.map((node) => node.target.join(" ")),
     }));
   expect(blocking).toEqual([]);
-}
-
-function knownExemptionsFor(path: string): KnownExemptions {
-  return path === DASHBOARD_DEFINITION_LIST.path ? DASHBOARD_DEFINITION_LIST : {};
 }
 
 for (const colorScheme of COLOR_SCHEMES) {
@@ -55,7 +39,7 @@ for (const colorScheme of COLOR_SCHEMES) {
       test(`${route.name} has no serious violations`, async ({ page }) => {
         await page.goto(route.path);
         await waitUntilSettled(page);
-        await expectNoBlockingViolations(page, knownExemptionsFor(route.path));
+        await expectNoBlockingViolations(page);
       });
     }
 

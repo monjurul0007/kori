@@ -196,6 +196,21 @@ describe("dashboard", () => {
     expect(within(totals).getByText("Spent more than earned")).toBeInTheDocument();
   });
 
+  it("marks up the totals as a valid definition list, with each value in a dd", async () => {
+    mockApi({ status: status({ overall: null }) });
+    renderApp("/dashboard?month=2026-09");
+    await screen.findByText("August total: ৳5,000");
+    const totals = screen.getByText("Net").closest("dl");
+    if (!totals) throw new Error("The totals are not inside a <dl>");
+    const rows = Array.from(totals.children);
+    expect(rows).toHaveLength(3);
+    for (const row of rows) {
+      expect(row.tagName).toBe("DIV");
+      expect(Array.from(row.children).map((child) => child.tagName)).toEqual(["DT", "DD", "DD"]);
+    }
+    expect(screen.getByText("-৳1,000").closest("dd")).toBe(rows[2]?.lastElementChild);
+  });
+
   it("lists over, near-limit and fully used budgets, each linking to its transactions", async () => {
     mockApi({
       status: status({
