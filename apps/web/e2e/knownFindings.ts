@@ -10,14 +10,6 @@ export const DASHBOARD_DEFINITION_LIST = {
   skippedRules: ["definition-list", "dlitem"],
 } as const;
 
-/** BUG-18: the 404 numeral is too pale in light mode. Only that element is left out of the scan. */
-export const NOT_FOUND_NUMERAL_CONTRAST = {
-  bug: "BUG-18",
-  path: "/no-such-page",
-  colorScheme: "light",
-  excludedSelector: ".text-6xl",
-} as const;
-
 /**
  * BUG-19: these screens are wider than a 768px viewport. A screen may overflow by at most the
  * number of pixels measured on the first run (10 and 89-90), rounded up because the widths vary a
