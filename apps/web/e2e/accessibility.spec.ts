@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 
 import { expect, SIGNED_OUT_STATE, test, waitUntilSettled } from "./fixtures";
-import { DASHBOARD_DEFINITION_LIST, NOT_FOUND_NUMERAL_CONTRAST } from "./knownFindings";
+import { NOT_FOUND_NUMERAL_CONTRAST } from "./knownFindings";
 import { ADD_BUTTON_NAME, LOGIN_ROUTE, SIGNED_IN_ROUTES } from "./routes";
 
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21aa"];
@@ -10,7 +10,6 @@ const BLOCKING_IMPACTS = new Set(["serious", "critical"]);
 const COLOR_SCHEMES = ["light", "dark"] as const;
 
 interface KnownExemptions {
-  skippedRules?: readonly string[];
   excludedSelector?: string;
 }
 
@@ -19,7 +18,6 @@ async function expectNoBlockingViolations(
   exemptions: KnownExemptions = {},
 ): Promise<void> {
   let builder = new AxeBuilder({ page }).withTags(WCAG_TAGS);
-  if (exemptions.skippedRules) builder = builder.disableRules([...exemptions.skippedRules]);
   if (exemptions.excludedSelector) builder = builder.exclude(exemptions.excludedSelector);
   const { violations } = await builder.analyze();
   const blocking = violations
@@ -33,7 +31,6 @@ async function expectNoBlockingViolations(
 }
 
 function knownExemptionsFor(path: string, colorScheme: string): KnownExemptions {
-  if (path === DASHBOARD_DEFINITION_LIST.path) return DASHBOARD_DEFINITION_LIST;
   const isLightNotFound =
     path === NOT_FOUND_NUMERAL_CONTRAST.path &&
     colorScheme === NOT_FOUND_NUMERAL_CONTRAST.colorScheme;

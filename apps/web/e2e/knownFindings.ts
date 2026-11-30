@@ -3,13 +3,6 @@
 // everything else. Delete the entry (and the lines that use it) in the PR that fixes the bug; the
 // tests then enforce the full rule. Never add an entry without a BUG card.
 
-/** BUG-17: the dashboard Totals list is not a valid <dl>. Only these axe rules are skipped there. */
-export const DASHBOARD_DEFINITION_LIST = {
-  bug: "BUG-17",
-  path: "/dashboard",
-  skippedRules: ["definition-list", "dlitem"],
-} as const;
-
 /** BUG-18: the 404 numeral is too pale in light mode. Only that element is left out of the scan. */
 export const NOT_FOUND_NUMERAL_CONTRAST = {
   bug: "BUG-18",

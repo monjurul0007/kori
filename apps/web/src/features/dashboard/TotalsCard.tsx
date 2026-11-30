@@ -13,12 +13,14 @@ interface RowProps {
 
 function TotalRow({ label, context, children }: RowProps) {
   return (
-    <div className="flex flex-col gap-1 border-l pl-3 first:border-l-0 first:pl-0 md:flex-row md:items-baseline md:justify-between md:gap-3 md:border-l-0 md:border-t md:py-3 md:pl-0 md:first:pt-0 md:last:pb-0">
-      <div className="min-w-0 md:order-first">
-        <dt className="text-sm">{label}</dt>
-        <dd className="hidden text-xs text-muted-foreground md:block">{context}</dd>
-      </div>
-      <p className="whitespace-nowrap text-sm font-semibold tabular-nums md:text-xl">{children}</p>
+    <div className="flex flex-col gap-1 border-l pl-3 first:border-l-0 first:pl-0 md:grid md:grid-cols-[minmax(0,1fr)_auto] md:items-baseline md:gap-x-3 md:border-l-0 md:border-t md:py-3 md:pl-0 md:first:pt-0 md:last:pb-0">
+      <dt className="min-w-0 text-sm">{label}</dt>
+      <dd className="hidden min-w-0 text-xs text-muted-foreground md:col-start-1 md:row-start-2 md:block">
+        {context}
+      </dd>
+      <dd className="whitespace-nowrap text-sm font-semibold tabular-nums md:col-start-2 md:row-span-2 md:row-start-1 md:text-xl">
+        {children}
+      </dd>
     </div>
   );
 }
