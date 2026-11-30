@@ -17,7 +17,7 @@ export function NotFoundPage() {
     <section className="grid min-h-[60dvh] content-center justify-items-start gap-3">
       <p
         aria-hidden="true"
-        className="font-display text-6xl font-bold leading-none text-accent [font-stretch:122%]"
+        className="font-display text-6xl font-bold leading-none text-brand-text [font-stretch:122%]"
       >
         404
       </p>

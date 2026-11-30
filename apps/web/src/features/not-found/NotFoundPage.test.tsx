@@ -33,6 +33,14 @@ describe("unknown URLs", () => {
     expect(screen.getAllByRole("link", { name: /transactions/i }).length).toBeGreaterThan(0);
   });
 
+  it("draws the 404 numeral in the readable brand text colour, not the marigold accent", async () => {
+    server.use(http.get("*/api/v1/auth/me", () => HttpResponse.json(user)));
+    renderApp("/budget");
+    const numeral = await screen.findByText("404");
+    expect(numeral).toHaveClass("text-brand-text");
+    expect(numeral).not.toHaveClass("text-accent");
+  });
+
   it("goes to the dashboard from Go back when there is no history to return to", async () => {
     server.use(http.get("*/api/v1/auth/me", () => HttpResponse.json(user)));
     const { router } = renderApp("/budget");

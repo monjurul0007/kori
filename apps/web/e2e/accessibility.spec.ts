@@ -2,24 +2,14 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 
 import { expect, SIGNED_OUT_STATE, test, waitUntilSettled } from "./fixtures";
-import { NOT_FOUND_NUMERAL_CONTRAST } from "./knownFindings";
 import { ADD_BUTTON_NAME, LOGIN_ROUTE, SIGNED_IN_ROUTES } from "./routes";
 
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21aa"];
 const BLOCKING_IMPACTS = new Set(["serious", "critical"]);
 const COLOR_SCHEMES = ["light", "dark"] as const;
 
-interface KnownExemptions {
-  excludedSelector?: string;
-}
-
-async function expectNoBlockingViolations(
-  page: Page,
-  exemptions: KnownExemptions = {},
-): Promise<void> {
-  let builder = new AxeBuilder({ page }).withTags(WCAG_TAGS);
-  if (exemptions.excludedSelector) builder = builder.exclude(exemptions.excludedSelector);
-  const { violations } = await builder.analyze();
+async function expectNoBlockingViolations(page: Page): Promise<void> {
+  const { violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
   const blocking = violations
     .filter((violation) => BLOCKING_IMPACTS.has(violation.impact ?? ""))
     .map((violation) => ({
@@ -28,13 +18,6 @@ async function expectNoBlockingViolations(
       targets: violation.nodes.map((node) => node.target.join(" ")),
     }));
   expect(blocking).toEqual([]);
-}
-
-function knownExemptionsFor(path: string, colorScheme: string): KnownExemptions {
-  const isLightNotFound =
-    path === NOT_FOUND_NUMERAL_CONTRAST.path &&
-    colorScheme === NOT_FOUND_NUMERAL_CONTRAST.colorScheme;
-  return isLightNotFound ? NOT_FOUND_NUMERAL_CONTRAST : {};
 }
 
 for (const colorScheme of COLOR_SCHEMES) {
@@ -56,7 +39,7 @@ for (const colorScheme of COLOR_SCHEMES) {
       test(`${route.name} has no serious violations`, async ({ page }) => {
         await page.goto(route.path);
         await waitUntilSettled(page);
-        await expectNoBlockingViolations(page, knownExemptionsFor(route.path, colorScheme));
+        await expectNoBlockingViolations(page);
       });
     }
 
