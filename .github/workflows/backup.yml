@@ -17,7 +17,9 @@ concurrency:
 
 jobs:
   backup:
-    runs-on: ubuntu-latest
+    # Pinned, not ubuntu-latest: pg_dump 16 must match the Neon server and the restore runbook, and
+    # postgresql-client-16 is in 24.04's default apt repos but not in 26.04's (the cause of BUG-20).
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     environment: production
     permissions:
