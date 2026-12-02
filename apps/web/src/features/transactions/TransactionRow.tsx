@@ -31,7 +31,7 @@ export function TransactionRow({ transaction: t, onSelect, categories = [] }: Pr
       <button
         type="button"
         onClick={() => onSelect(t)}
-        className="grid min-h-14 w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-2.5 text-left hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:grid-cols-[auto_minmax(0,1fr)_9rem_11rem_7rem]"
+        className="grid min-h-14 w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-2.5 text-left hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:grid-cols-[auto_minmax(0,1fr)_9rem_11rem_7rem]"
       >
         {t.is_split ? (
           <span
@@ -61,19 +61,19 @@ export function TransactionRow({ transaction: t, onSelect, categories = [] }: Pr
           amount={t.amount}
           sign={income}
           variant={income ? "income" : "default"}
-          className="row-span-2 text-sm font-bold md:col-start-5 md:row-start-1 md:justify-self-end"
+          className="row-span-2 text-sm font-bold lg:col-start-5 lg:row-start-1 lg:justify-self-end"
         />
-        {/* On phones the category and payment method share one line; from 768px up each gets a column. */}
-        <p className="min-w-0 text-xs text-muted-foreground md:contents">
-          <span className="md:col-start-2 md:row-start-2">{category}</span>
+        {/* On phones the category and payment method share one line; from 1024px up each gets a column; the sidebar leaves too little room for five columns at 768px. */}
+        <p className="min-w-0 text-xs text-muted-foreground lg:contents">
+          <span className="lg:col-start-2 lg:row-start-2">{category}</span>
           {t.payment_method && (
-            <span className="before:content-[',_'] md:col-start-3 md:row-span-2 md:row-start-1 md:self-center md:text-sm md:before:content-none">
+            <span className="before:content-[',_'] lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:self-center lg:text-sm lg:before:content-none">
               {t.payment_method.name}
             </span>
           )}
         </p>
         {t.tags.length > 0 && (
-          <p className="col-start-2 flex flex-wrap gap-x-2 text-xs text-brand-text md:col-start-4 md:row-span-2 md:row-start-1 md:self-center">
+          <p className="col-start-2 flex flex-wrap gap-x-2 text-xs text-brand-text lg:col-start-4 lg:row-span-2 lg:row-start-1 lg:self-center">
             {t.tags.slice(0, MAX_TAGS).map((tag) => (
               <span key={tag}>#{tag}</span>
             ))}
