@@ -80,7 +80,7 @@ export function InlineFilters({ filters, onChange }: Props) {
   const categoryValue = selectedCount > 1 ? MANY_CATEGORIES : (filters.categoryIds[0] ?? "");
 
   return (
-    <div className="flex gap-2">
+    <div className="flex flex-wrap gap-2">
       <Dropdown
         label="Type"
         value={filters.type ?? ""}
