@@ -108,7 +108,8 @@ jobs:
           KORI_JOB_TOKEN: ${{ secrets.KORI_JOB_TOKEN }}
         run: |
           umask 077
-          test -n "$KORI_DATABASE_URL" && test -n "$KORI_APP_ORIGIN"
+          if [ -z "$KORI_DATABASE_URL" ]; then echo "::error::The KORI_DATABASE_URL secret is not set"; exit 1; fi
+          if [ -z "$KORI_APP_ORIGIN" ]; then echo "::error::The KORI_APP_ORIGIN variable is not set"; exit 1; fi
           case "$KORI_DATABASE_URL" in *sslmode=require*) ;; *) echo "::error::KORI_DATABASE_URL needs sslmode=require"; exit 1 ;; esac
           # KORI_JOB_TOKEN is optional: without it POST /internal/jobs/tick answers 404 (ADR-0006).
           jq -n --arg db "$KORI_DATABASE_URL" --arg origin "$KORI_APP_ORIGIN" --arg job "$KORI_JOB_TOKEN" \
