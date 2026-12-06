@@ -8,14 +8,14 @@ interface Props {
   count?: number;
 }
 
-const CELL = "px-3 py-3 md:px-5";
+const CELL = "px-3 py-3 lg:px-5";
 const LABEL = "text-xs text-muted-foreground";
-const VALUE = "block text-sm font-bold md:text-xl";
+const VALUE = "block text-sm font-bold lg:text-xl";
 
 export function TotalsBar({ expense, income, count }: Props) {
   const net = fromPoisha(toPoisha(income) - toPoisha(expense));
   return (
-    <dl className="grid grid-cols-3 divide-x divide-border overflow-hidden rounded-2xl border bg-card md:grid-cols-4">
+    <dl className="grid grid-cols-3 divide-x divide-border overflow-hidden rounded-2xl border bg-card lg:grid-cols-4">
       <div className={CELL}>
         <dt className={LABEL}>Spent</dt>
         <dd>
@@ -35,7 +35,7 @@ export function TotalsBar({ expense, income, count }: Props) {
         </dd>
       </div>
       {count !== undefined && (
-        <div className={`hidden md:block ${CELL}`}>
+        <div className={`hidden lg:block ${CELL}`}>
           <dt className={LABEL}>Transactions</dt>
           <dd className="font-display text-xl font-bold tabular-nums">{count}</dd>
         </div>

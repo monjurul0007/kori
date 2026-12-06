@@ -1,7 +1,6 @@
 import type { Page } from "@playwright/test";
 
 import { expect, SIGNED_OUT_STATE, test, waitUntilSettled } from "./fixtures";
-import { TABLET_OVERFLOW } from "./knownFindings";
 import { ADD_BUTTON_NAME, LOGIN_ROUTE, SIGNED_IN_ROUTES, VIEWPORTS } from "./routes";
 
 /** How many pixels the page is wider than the viewport; 0 means it does not scroll sideways. */
@@ -9,11 +8,6 @@ async function sidewaysExcessPixels(page: Page): Promise<number> {
   return page.evaluate(() =>
     Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
   );
-}
-
-function allowedExcessPixels(path: string, viewportWidth: number): number {
-  if (viewportWidth !== TABLET_OVERFLOW.viewportWidth) return 0;
-  return TABLET_OVERFLOW.maxExcessPixelsByPath[path] ?? 0;
 }
 
 for (const viewport of VIEWPORTS) {
@@ -34,9 +28,7 @@ for (const viewport of VIEWPORTS) {
       test(`${route.name} does not scroll sideways`, async ({ page }) => {
         await page.goto(route.path);
         await waitUntilSettled(page);
-        expect(await sidewaysExcessPixels(page)).toBeLessThanOrEqual(
-          allowedExcessPixels(route.path, viewport.width),
-        );
+        expect(await sidewaysExcessPixels(page)).toBe(0);
       });
     }
 

@@ -145,7 +145,7 @@ export function TransactionsPage() {
         }
       />
       <div className="space-y-3">
-        <div className="flex flex-col gap-2 md:flex-row md:items-center">
+        <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center">
           <SearchInput value={filters.q} onChange={(q) => update({ q })} />
           {isDesktop ? (
             <InlineFilters filters={filters} onChange={update} />
