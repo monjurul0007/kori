@@ -33,7 +33,10 @@ tables first, and drop or rename them in a later release.
      policy that keeps the 10 most recent versions.
    - Create a deploy service account with `roles/run.admin`, `roles/artifactregistry.writer` and
      `roles/iam.serviceAccountUser` (on itself and on the Cloud Run runtime account), and
-     `roles/storage.objectCreator` on the backup bucket.
+     `roles/storage.objectCreator` **and** `roles/storage.objectViewer` on the backup bucket.
+     `gcloud storage cp` needs `storage.objects.get` on the destination, which `objectCreator`
+     lacks, so the upload fails with a 403 without the viewer role. Don't use `objectUser` or
+     `objectAdmin`: they can delete, and a leaked deploy credential could then wipe the backups.
    - Create a Workload Identity Pool and GitHub provider whose attribute condition allows only
      `assertion.repository == 'monjurul0007/kori'` and `assertion.ref == 'refs/heads/main'`.
      Let that principal impersonate the deploy service account.
