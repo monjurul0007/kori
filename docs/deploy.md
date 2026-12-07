@@ -106,6 +106,8 @@ psql kori_restore -c 'SELECT count(*) FROM transactions;'
 the transactions of every recurring rule that is due, once each: a second call, a retry or an
 overlapping run creates nothing new ([ADR-0006](adr/0006-background-jobs.md)). If a cron is late or
 missed, the next time you open the app catches up. A deleted occurrence is skipped, never recreated.
+If `KORI_JOB_TOKEN` or `KORI_APP_ORIGIN` is missing, the workflow fails at once with an error that
+names it; a 401 or 404 from the endpoint is not retried.
 
 **Set up once.** Create the token, then store it as the environment **secret** `KORI_JOB_TOKEN` in
 the `production` GitHub environment (the same value reaches Cloud Run on the next deploy):

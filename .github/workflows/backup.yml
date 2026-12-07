@@ -47,7 +47,8 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          test -n "$BACKUP_AGE_RECIPIENT" && test -n "$BACKUP_BUCKET"
+          if [ -z "$BACKUP_AGE_RECIPIENT" ]; then echo "::error::The BACKUP_AGE_RECIPIENT variable is not set"; exit 1; fi
+          if [ -z "$BACKUP_BUCKET" ]; then echo "::error::The BACKUP_BUCKET variable is not set"; exit 1; fi
           pgurl="${KORI_DATABASE_URL/postgresql+psycopg:/postgresql:}"
           name="kori-$(date -u +%Y%m%dT%H%M%SZ).dump.age"
           pg_dump --format=custom --no-owner "$pgurl" | age -r "$BACKUP_AGE_RECIPIENT" -o "$RUNNER_TEMP/$name"

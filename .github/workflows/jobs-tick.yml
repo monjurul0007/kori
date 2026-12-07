@@ -30,11 +30,20 @@ jobs:
           KORI_APP_ORIGIN: ${{ vars.KORI_APP_ORIGIN }}
         run: |
           set -euo pipefail
-          test -n "$KORI_JOB_TOKEN" && test -n "$KORI_APP_ORIGIN"
-          # Cloud Run may be cold and Neon suspended, so allow a slow first response and retry.
+          docs="docs/deploy.md#scheduled-jobs-recurring-rules"
+          if [ -z "$KORI_JOB_TOKEN" ]; then
+            echo "::error::The KORI_JOB_TOKEN secret is not set in the production environment. See $docs"
+            exit 1
+          fi
+          if [ -z "$KORI_APP_ORIGIN" ]; then
+            echo "::error::The KORI_APP_ORIGIN variable is not set in the production environment. See $docs"
+            exit 1
+          fi
+          # Cloud Run may be cold and Neon suspended, so allow a slow first response. --retry covers
+          # timeouts, connection errors and 408/429/5xx only, so a 401 or 404 fails on the first try.
           # --fail-with-body makes any non-2xx response fail the run.
           curl --silent --show-error --fail-with-body \
-            --max-time 120 --retry 3 --retry-delay 10 --retry-all-errors \
+            --max-time 120 --retry 3 --retry-delay 10 --retry-connrefused \
             --request POST \
             --header "X-Kori-Job-Token: $KORI_JOB_TOKEN" \
             "${KORI_APP_ORIGIN%/}/internal/jobs/tick"
