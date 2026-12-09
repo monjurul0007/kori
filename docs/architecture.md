@@ -89,7 +89,7 @@ erDiagram
 - **Later:**
   - `budgets` and `recurring_rules` in M2
   - `insights` in M3
-  - embeddings, whose location spike S1 decides
+  - embeddings in a `kori_ai` schema with its own DB role, decided in [ADR-0009](adr/0009-ai-integration-contract.md)
 
 The full schema lands with M1-05 in `docs/data-model.md`.
 

@@ -14,9 +14,7 @@ Status, Context, Decision and Consequences.
 | [0006](0006-background-jobs.md) | Background jobs on scale-to-zero hosting | Proposed |
 | [0007](0007-budgets.md) | Budgets: carry-forward model | Accepted |
 | [0008](0008-design-refresh.md) | Design refresh: Neel and Gada | Accepted |
-
-**Upcoming**, from the spikes on the Trello board:
-- 0008: the AI integration contract (S1)
+| [0009](0009-ai-integration-contract.md) | The kori ↔ kori-ai integration contract | Proposed |
 
 ## Writing a new ADR
 
