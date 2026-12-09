@@ -63,9 +63,9 @@ sequenceDiagram
   participant A as kori-ai
   Note over K,A: Background: transaction created -> categorize
   K->>K: create transaction (line = fallback category, category_source = default)
-  K->>A: POST /v1/categorize (short timeout)
+  K->>A: POST /v1/categorize {line, candidate categories} (short timeout)
   A-->>K: category_id + confidence
-  K->>K: apply only if confidence >= 0.7 and line is still "default"
+  K->>K: apply only if category_id is this user's, not archived, confidence >= threshold, line still "default"
   K->>K: category_source = ai
   Note over K: on failure the tick retries (ADR-0006)
 ```
@@ -97,8 +97,8 @@ browser.
 
 Events on a streamed reply: `delta {text}`, `proposal {action}`, `done {}`, `error {title, detail}`.
 
-A framing measurement on one 27-event reply (285 bytes of text; the script is the arithmetic in the
-table notes):
+Framing estimates for one 27-event reply (285 bytes of text), worked out by hand from each
+protocol's framing rules. They are estimates, not a measured benchmark:
 
 | Transport | Bytes on the wire for the reply | Browser can use it directly | Free-tier hosting | Debuggable with curl and LLM tracing |
 |---|---|---|---|---|
@@ -125,8 +125,17 @@ not stored by kori-ai, and kori applies nothing until the browser confirms.
 
 Applied automatically, but **only** to lines left as "Let Kori choose" (`category_source = default` on
 the user's fallback category). kori calls kori-ai right after create under a short timeout, and the
-tick retries failures (ADR-0006). An answer is applied at confidence 0.7 or higher
-(`KORI_AI_CATEGORIZE_MIN_CONFIDENCE`). A category the user picked is never changed, and the user can
+tick retries failures (ADR-0006).
+
+- **Input:** kori sends the line (merchant, note, amount, type) **and the candidate categories** (the
+  user's non-archived categories of that type) in the request body. No user token is sent on this
+  call, so kori-ai needs no read access for it.
+- **Checks before applying:** kori verifies the returned `category_id` is one of the categories it
+  sent, belongs to this user and is not archived. Anything else is discarded, as is an answer for a
+  line that is no longer `default`.
+- **Threshold (proposed default, not an owner decision):** an answer is applied at confidence 0.7 or
+  higher (`KORI_AI_CATEGORIZE_MIN_CONFIDENCE`). The owner's answers say "applied automatically"
+  only, so 0.7 is a planning default the owner can change. A category the user picked is never changed, and the user can
 Keep or Undo (M3-13).
 
 ### 6. Embeddings and agent state (Q5)
@@ -147,6 +156,12 @@ separate database (a second free-tier database to host and back up for one user)
   - `GET /api/v1/recurring-rules`
 - **Not tools:** every POST, PUT, PATCH and DELETE (the token cannot call them), and
   `/transactions/export.csv`.
+- **Open question for the owner, scope of the token:** the decided scope is method-only (GET and
+  HEAD). That still lets a `kai_` token call any GET, including `/transactions/export.csv`, so the
+  read surface is larger than the tool list. The proposed hardening is an explicit path allowlist
+  (the tools above), with every other path returning 403, plus a test for it in M3-02. This ADR
+  keeps the owner's decision until they confirm; method-only is acceptable for a single-user app
+  because the token lives 5 minutes and only reaches the same user's own data.
 - **Versioning:** kori-ai generates a typed Python client from kori's committed `openapi.json`,
   pinned to a kori commit (`KORI_OPENAPI_REF`). CI regenerates it and fails on drift (M3-01).
 
@@ -161,6 +176,17 @@ separate database (a second free-tier database to host and back up for one user)
 
 All routes under `/v1` need the service token, and `/healthz` does not. Errors are
 `application/problem+json` with `request_id`, the same shape as kori.
+Request and response fields (minimal; M3-03 and M3-04 implement exactly these):
+
+| Route | Request | Response |
+|---|---|---|
+| `/v1/parse` | `text`, `today`, `timezone`, `categories[]` (`id`, `name`, `kind`), `payment_methods[]` | a proposed transaction: type, `occurred_on`, amount (decimal taka string), merchant, note, `category_id`, payment method, confidence, `raw_text` (the M1-03 contract in kori-ai) |
+| `/v1/chat` | `messages[]` (`role`, `content`), `today`, `timezone` | SSE `delta {text}`, `proposal {action}`, `done {}`, `error {title, detail}` |
+| `/v1/categorize` | `line` (merchant, note, amount, type), `categories[]` (`id`, `name`, `kind`) | `category_id`, `confidence` (0 to 1) |
+| `/v1/insights` | `period` (month), `today`, `timezone` | `insights[]` (`kind`, `title`, `body`, `severity`) |
+
+`action` is `{kind: "create_transaction", transaction: ProposedTransaction, summary}`.
+
 The pydantic contract models and stubs are written by M3-03 and M3-04. **This spike adds no code to
 kori-ai**, so those cards define them once, following this ADR.
 
@@ -168,7 +194,8 @@ kori-ai**, so those cards define them once, following this ADR.
 
 | Threat | Mitigation |
 |---|---|
-| **Prompt injection through a transaction note or merchant** | The model's tools are read-only, so injected text cannot write or delete. Its output is only a proposal, shown in full to the user before anything is saved. kori validates a confirmed proposal like any other POST |
+| **Prompt injection through a transaction note or merchant** | The model's tools are read-only, so injected text cannot write or delete. Its output is only a proposal, shown in full to the user before anything is saved. kori validates a confirmed proposal like any other POST. The reply and the proposal `summary` are rendered as **plain text** by the web app (no HTML, and no markdown links or images), so a crafted note cannot leak data through a URL the browser would fetch |
+| **AI output naming another user's or an archived category** | kori applies a categorize answer only if the `category_id` is one it sent, belongs to the user and is not archived (flow 3). The same check runs on a confirmed proposal, since it is a normal POST |
 | **Token leakage** | The `kai_` token lives 5 minutes, is read-only, and dies on logout. Only its hash is stored. Neither token is logged by either service (M3-01 tests the logs). The service token is a secret in the deployment, compared in constant time, and is rotated by redeploying both services |
 | **Proposal replay** | A proposal is not a capability: confirming creates a transaction through the normal endpoint with the user's session and CSRF protection. Replaying it creates a transaction the user made themselves, no different from submitting the form twice. kori-ai holds no state that a replay could reuse |
 | **Calling kori-ai without kori** | The service token is required on every `/v1` route. Unset outside production only, so `make dev` works |
