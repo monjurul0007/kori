@@ -11,7 +11,7 @@ export const makeTx = (id: string, over: Partial<Transaction> = {}): Transaction
   merchant: `Shop ${id}`,
   note: null,
   payment_method: { id: "pm1", name: "bKash" },
-  lines: [{ category: food, amount: "250", category_source: "user" }],
+  lines: [{ category: food, amount: "250", category_source: "user", category_confidence: null }],
   tags: [],
   is_split: false,
   source: "manual",

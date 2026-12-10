@@ -46,6 +46,7 @@ erDiagram
         uuid user_id FK
         text name
         category_kind kind
+        bool is_fallback "one per user and kind"
         timestamptz archived_at
     }
     payment_methods {
@@ -125,6 +126,15 @@ erDiagram
   no longer exist. Writers must insert the transaction and its lines in one transaction.
 - **AI provenance.** `transactions.source` and `transaction_lines.category_source` /
   `category_confidence` mark values the AI set, per the "AI never writes directly" rule.
+  `source = ai` means the AI drafted the transaction and the user confirmed it (clients send
+  `origin = ai`; they can never set `recurring`, `import` or `seed`). A line the user left to
+  "Let Kori choose" is saved on the fallback category with `category_source = default`; those lines
+  are the only ones the background categorizer (M3-09, M7) may change. Any edit makes every line
+  `category_source = user`.
+- **Fallback categories (M3-08).** `categories.is_fallback` marks the one category per user and
+  kind ("Other", "Other Income") that uncategorized lines land on. A partial unique index enforces
+  one per user and kind, it can be renamed but not archived, and migration `0006` flags existing
+  ones (or creates them).
 - **Archiving, not deleting, categories and payment methods.** Names are unique per user among active
   rows only (partial unique index on `lower(name)`), so an archived name can be reused.
 - **`ON DELETE` rules.** User-owned tables cascade from `users`. `transaction_lines` and

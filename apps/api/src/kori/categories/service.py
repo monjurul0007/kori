@@ -7,8 +7,10 @@ from sqlalchemy.orm import Session
 from kori.categories.models import Category
 from kori.categories.schemas import CategoryCreate, CategoryUpdate
 from kori.common.enums import CategoryKind
-from kori.common.errors import ConflictError, NotFoundError
+from kori.common.errors import ConflictError, NotFoundError, UnprocessableError, field_error
 from kori.users.models import User
+
+FALLBACK_ARCHIVE_MESSAGE = "Kori needs a place for uncategorized entries"
 
 
 def list_categories(
@@ -30,6 +32,15 @@ def get_category(db: Session, user: User, category_id: uuid.UUID) -> Category:
     if category is None:
         raise NotFoundError("Category not found")
     return category
+
+
+def get_fallback_category(db: Session, user: User, kind: CategoryKind) -> Category:
+    """The user's own fallback for `kind`; every user has exactly one (migration and seeding)."""
+    return db.scalars(
+        select(Category).where(
+            Category.user_id == user.id, Category.kind == kind, Category.is_fallback
+        )
+    ).one()
 
 
 def _ensure_name_free(
@@ -74,6 +85,10 @@ def update_category(
 
 def archive_category(db: Session, user: User, category_id: uuid.UUID) -> Category:
     category = get_category(db, user, category_id)
+    if category.is_fallback:
+        raise UnprocessableError(
+            [field_error(["path", "category_id"], FALLBACK_ARCHIVE_MESSAGE, "fallback")]
+        )
     if category.archived_at is None:
         category.archived_at = datetime.now(UTC)
         db.flush()

@@ -48,3 +48,20 @@ def test_seed_defaults_fills_gaps_but_not_archived_ones(db: Session, user: User)
 def test_default_names_include_bangladesh_flavour(db: Session, user: User) -> None:
     names = set(db.scalars(select(PaymentMethod.name).where(PaymentMethod.user_id == user.id)))
     assert names == {"Cash", "bKash", "Nagad", "Card"}
+
+
+def test_seed_defaults_recreates_a_fallback_that_was_archived(db: Session, user: User) -> None:
+    other = db.scalars(
+        select(Category).where(Category.user_id == user.id, Category.name == "Other")
+    ).one()
+    other.is_fallback = False
+    other.archived_at = func.now()
+    db.flush()
+
+    seed_defaults(db, user)
+
+    fallbacks = db.scalars(
+        select(Category).where(Category.user_id == user.id, Category.is_fallback)
+    ).all()
+    assert sorted(c.name for c in fallbacks) == ["Other", "Other Income"]
+    assert all(c.archived_at is None for c in fallbacks)

@@ -15,7 +15,7 @@ from kori.common.enums import CategorySource, TransactionSource
 from kori.config import get_settings
 from kori.seed.generator import TxSpec, generate, window_start
 from kori.seed.profiles import PROFILES
-from kori.seed.run import seed
+from kori.seed.run import AI_DEMO_LINES, seed
 from kori.tags.models import Tag
 from kori.transactions.models import Transaction, TransactionLine
 
@@ -127,7 +127,8 @@ def test_seed_writes_through_the_service_and_marks_rows(db: Session) -> None:
         .join(Transaction)
         .where(Transaction.user_id == result.user.id)
     ).all()
-    assert set(sources) == {CategorySource.SEED}
+    assert set(sources) == {CategorySource.SEED, CategorySource.AI}
+    assert sources.count(CategorySource.AI) == AI_DEMO_LINES
     assert sum(r.amount_minor for r in rows) == sum(s.amount for s in expected)
     tags = set(db.scalars(select(Tag.name).where(Tag.user_id == result.user.id)))
     assert tags == {"eid", "coxs-bazar-trip"}

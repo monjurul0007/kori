@@ -5,21 +5,23 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from kori.categories.models import Category
-from kori.common.enums import CategorySource, TransactionSource
+from kori.common.enums import CategorySource, TransactionSource, TransactionType
 from kori.common.money import format_taka
 from kori.payment_methods.models import PaymentMethod
 from kori.seed.generator import TxSpec, generate
-from kori.transactions.models import Transaction
+from kori.transactions.models import Transaction, TransactionLine
 from kori.transactions.schemas import LineIn, TransactionIn
 from kori.transactions.service import create_transaction
 from kori.users.models import User
 from kori.users.service import create_user, get_user_by_email
 
 DEMO_NAME = "Demo"
+AI_DEMO_LINES = 3  # so the AI badge (M3-13) has examples locally
+AI_DEMO_CONFIDENCE = 0.92
 
 
 @dataclass(frozen=True)
@@ -47,6 +49,26 @@ def _to_input(spec: TxSpec, categories: dict[str, str], methods: dict[str, str])
         for ln in spec.lines
     ]
     return TransactionIn.model_validate(shared | {"lines": lines})
+
+
+def _mark_ai_demo_lines(db: Session, user: User) -> None:
+    """Show a few of the newest single-line expenses as if the AI had picked their category."""
+    newest_ids = (
+        select(TransactionLine.id)
+        .join(Transaction, Transaction.id == TransactionLine.transaction_id)
+        .where(
+            Transaction.user_id == user.id,
+            Transaction.type == TransactionType.EXPENSE,
+            Transaction.amount_minor == TransactionLine.amount_minor,
+        )
+        .order_by(Transaction.occurred_on.desc(), Transaction.id)
+        .limit(AI_DEMO_LINES)
+    )
+    db.execute(
+        update(TransactionLine)
+        .where(TransactionLine.id.in_(newest_ids))
+        .values(category_source=CategorySource.AI, category_confidence=AI_DEMO_CONFIDENCE)
+    )
 
 
 def seed(
@@ -91,4 +113,5 @@ def seed(
             source=TransactionSource.SEED,
             category_source=CategorySource.SEED,
         )
+    _mark_ai_demo_lines(db, user)
     return SeedResult(user, created, len(specs))

@@ -116,9 +116,6 @@ def test_bad_amounts_are_422(signed_in: TestClient, food: str, amount: object) -
 def test_category_and_lines_are_mutually_exclusive(signed_in: TestClient, food: str) -> None:
     lines = [{"category_id": food, "amount": "250.50"}]
     assert signed_in.post(URL, json=body(food, lines=lines)).status_code == 422
-    neither = body(food)
-    del neither["category_id"]
-    assert signed_in.post(URL, json=neither).status_code == 422
 
 
 def test_line_count_bounds(signed_in: TestClient, food: str) -> None:
@@ -292,3 +289,91 @@ def test_another_users_transaction_is_404(
 
 def signed_in_user(db: Session) -> User:
     return db.scalars(select(User).where(User.email == "owner@example.com")).one()
+
+
+# --- "Let Kori choose" and provenance (M3-08) ----------------------------------------------
+
+
+def uncategorized(**overrides: object) -> dict:
+    return {"type": "expense", "amount": "80.00", "occurred_on": "2026-09-30"} | overrides
+
+
+def test_expense_without_a_category_lands_on_other_as_default(signed_in: TestClient) -> None:
+    r = signed_in.post(URL, json=uncategorized())
+    assert r.status_code == 201
+    [line] = r.json()["lines"]
+    assert line["category"]["name"] == "Other"
+    assert line["category_source"] == "default"
+    assert line["category_confidence"] is None
+
+
+def test_income_without_a_category_lands_on_other_income(signed_in: TestClient) -> None:
+    r = signed_in.post(URL, json=uncategorized(type="income"))
+    [line] = r.json()["lines"]
+    assert line["category"]["name"] == "Other Income"
+    assert line["category_source"] == "default"
+
+
+def test_a_chosen_category_is_always_a_user_choice(
+    signed_in: TestClient, db: Session, user: User
+) -> None:
+    other = category(db, user, "Other")
+    r = signed_in.post(URL, json=body(other))
+    assert r.json()["lines"][0]["category_source"] == "user"
+
+
+def test_fallback_is_the_callers_own_category(
+    signed_in: TestClient, db: Session, user: User, other_user: User
+) -> None:
+    r = signed_in.post(URL, json=uncategorized())
+    assert r.json()["lines"][0]["category"]["id"] == category(db, user, "Other")
+    assert r.json()["lines"][0]["category"]["id"] != category(db, other_user, "Other")
+
+
+def test_origin_ai_saves_source_ai(signed_in: TestClient, food: str) -> None:
+    r = signed_in.post(URL, json=body(food, origin="ai"))
+    assert r.status_code == 201
+    assert r.json()["source"] == "ai"
+    assert r.json()["lines"][0]["category_source"] == "user"
+
+
+def test_origin_defaults_to_manual(signed_in: TestClient, food: str) -> None:
+    assert signed_in.post(URL, json=body(food)).json()["source"] == "manual"
+
+
+@pytest.mark.parametrize("origin", ["recurring", "import", "seed"])
+def test_clients_cannot_claim_a_server_only_origin(
+    signed_in: TestClient, food: str, origin: str
+) -> None:
+    assert signed_in.post(URL, json=body(food, origin=origin)).status_code == 422
+
+
+def test_clients_cannot_set_a_category_source(signed_in: TestClient, food: str) -> None:
+    r = signed_in.post(URL, json=body(food, category_source="ai"))
+    assert r.json()["lines"][0]["category_source"] == "user"
+
+
+def test_put_without_a_category_is_422(signed_in: TestClient, food: str) -> None:
+    created = signed_in.post(URL, json=body(food)).json()
+    r = signed_in.put(f"{URL}/{created['id']}", json=uncategorized())
+    assert r.status_code == 422
+    assert ["body", "category_id"] in error_locs(r)
+
+
+def test_editing_an_uncategorized_line_makes_it_a_user_choice(
+    signed_in: TestClient, food: str
+) -> None:
+    created = signed_in.post(URL, json=uncategorized()).json()
+    r = signed_in.put(f"{URL}/{created['id']}", json=body(food, amount="80.00"))
+    assert r.json()["lines"][0]["category_source"] == "user"
+
+
+def test_put_keeps_the_original_source(signed_in: TestClient, food: str) -> None:
+    created = signed_in.post(URL, json=body(food, origin="ai")).json()
+    r = signed_in.put(f"{URL}/{created['id']}", json=body(food, origin="manual"))
+    assert r.json()["source"] == "ai"
+
+
+def test_split_lines_need_explicit_categories(signed_in: TestClient) -> None:
+    r = signed_in.post(URL, json=uncategorized(lines=[{"amount": "80.00"}]))
+    assert r.status_code == 422
