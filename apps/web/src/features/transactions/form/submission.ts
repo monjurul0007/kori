@@ -32,11 +32,22 @@ function previewLines(
   if (body.lines?.length) {
     return body.lines.flatMap((line) => {
       const category = categories.find((c) => c.id === line.category_id);
-      return category ? [{ category, amount: line.amount, category_source: "user" as const }] : [];
+      return category
+        ? [
+            {
+              category,
+              amount: line.amount,
+              category_source: "user" as const,
+              category_confidence: null,
+            },
+          ]
+        : [];
     });
   }
   const category = categories.find((c) => c.id === values.categoryId);
-  return category ? [{ category, amount, category_source: "user" as const }] : [];
+  return category
+    ? [{ category, amount, category_source: "user" as const, category_confidence: null }]
+    : [];
 }
 
 export function buildSubmission(values: FormValues, context: Context): Submission {
@@ -55,6 +66,7 @@ export function buildSubmission(values: FormValues, context: Context): Submissio
     note: values.note.trim() || null,
     payment_method_id: values.paymentMethodId || null,
     tags,
+    origin: "manual",
     ...(lines.length ? { lines } : { category_id: values.categoryId }),
   };
   const preview: Transaction = {

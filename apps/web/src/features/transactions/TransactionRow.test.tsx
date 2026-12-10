@@ -53,8 +53,8 @@ describe("TransactionRow", () => {
       makeTx("s", {
         is_split: true,
         lines: [
-          { category: food, amount: "100", category_source: "user" },
-          { category: bills, amount: "150", category_source: "user" },
+          { category: food, amount: "100", category_source: "user", category_confidence: null },
+          { category: bills, amount: "150", category_source: "user", category_confidence: null },
         ],
       }),
     );
@@ -131,8 +131,8 @@ describe("TransactionRow category tile", () => {
     const split = makeTx("s", {
       is_split: true,
       lines: [
-        { category: food, amount: "100", category_source: "user" },
-        { category: bills, amount: "150", category_source: "user" },
+        { category: food, amount: "100", category_source: "user", category_confidence: null },
+        { category: bills, amount: "150", category_source: "user", category_confidence: null },
       ],
     });
     const { container } = render(

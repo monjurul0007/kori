@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from kori.auth.deps import CurrentUser
 from kori.common.dates import resolve_date_range
-from kori.common.enums import TransactionType
+from kori.common.enums import TransactionSource, TransactionType
 from kori.common.money import format_taka
 from kori.db.session import get_db
 from kori.tags.schemas import normalize_tag_name
@@ -43,6 +43,7 @@ def to_out(tx: Transaction) -> TransactionOut:
                 category=category_ref(line.category),
                 amount=format_taka(line.amount_minor),
                 category_source=line.category_source,
+                category_confidence=line.category_confidence,
             )
             for line in tx.lines
         ],
@@ -145,7 +146,7 @@ def export_transactions(
 def create_transaction(
     body: TransactionIn, user: CurrentUser, db: Db, response: Response
 ) -> TransactionOut:
-    tx = service.create_transaction(db, user, body)
+    tx = service.create_transaction(db, user, body, source=TransactionSource(body.origin.value))
     response.headers["Location"] = f"/api/v1/transactions/{tx.id}"
     return to_out(tx)
 

@@ -37,3 +37,4 @@ class CategoryOut(BaseModel):
     color: str | None
     sort_order: int
     archived_at: datetime | None
+    is_fallback: bool

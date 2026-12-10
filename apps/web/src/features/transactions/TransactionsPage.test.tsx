@@ -68,9 +68,9 @@ describe("transactions list", () => {
         tx("s", {
           is_split: true,
           lines: [
-            { category: food, amount: "100", category_source: "user" },
-            { category: bills, amount: "100", category_source: "user" },
-            { category: bills, amount: "50", category_source: "user" },
+            { category: food, amount: "100", category_source: "user", category_confidence: null },
+            { category: bills, amount: "100", category_source: "user", category_confidence: null },
+            { category: bills, amount: "50", category_source: "user", category_confidence: null },
           ],
         }),
         tx("i", { type: "income", amount: "5000", merchant: "Salary" }),

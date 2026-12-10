@@ -34,6 +34,13 @@ class TransactionSource(StrEnum):
     SEED = "seed"
 
 
+class TransactionOrigin(StrEnum):
+    """What a client may claim about a new transaction; the other sources are server-only."""
+
+    MANUAL = TransactionSource.MANUAL.value
+    AI = TransactionSource.AI.value
+
+
 class CategorySource(StrEnum):
     USER = "user"
     DEFAULT = "default"

@@ -105,3 +105,24 @@ def test_isolation_other_users_ids_are_404(
     assert signed_in.post(f"{url}/archive").status_code == 404
     assert signed_in.post(f"{url}/unarchive").status_code == 404
     assert len(signed_in.get(URL).json()) == 16  # the list never includes theirs
+
+
+def test_defaults_expose_one_fallback_per_kind(signed_in: TestClient) -> None:
+    fallbacks = [c["name"] for c in signed_in.get(URL).json() if c["is_fallback"]]
+    assert sorted(fallbacks) == ["Other", "Other Income"]
+
+
+def test_archiving_a_fallback_is_422(signed_in: TestClient) -> None:
+    other = _find(signed_in, "Other")
+    r = signed_in.post(f"{URL}/{other['id']}/archive")
+    assert r.status_code == 422
+    assert "Kori needs a place for uncategorized entries" in str(r.json())
+    assert _find(signed_in, "Other")["archived_at"] is None
+
+
+def test_a_renamed_fallback_stays_the_fallback(signed_in: TestClient) -> None:
+    other = _find(signed_in, "Other")
+    r = signed_in.patch(f"{URL}/{other['id']}", json={"name": "Misc"})
+    assert r.status_code == 200
+    assert r.json()["is_fallback"] is True
+    assert _find(signed_in, "Misc")["id"] == other["id"]

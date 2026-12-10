@@ -31,10 +31,10 @@ describe("rankCategories", () => {
   it("counts a transaction once even when several cached queries hold it", () => {
     const seenTwice = makeTx("a"); // food
     const bills1 = makeTx("b", {
-      lines: [{ category: bills, amount: "1", category_source: "user" }],
+      lines: [{ category: bills, amount: "1", category_source: "user", category_confidence: null }],
     });
     const bills2 = makeTx("c", {
-      lines: [{ category: bills, amount: "1", category_source: "user" }],
+      lines: [{ category: bills, amount: "1", category_source: "user", category_confidence: null }],
     });
     // food appears 3 times across queries but is one row; bills is two different rows.
     const transactions = [seenTwice, seenTwice, seenTwice, bills1, bills2];

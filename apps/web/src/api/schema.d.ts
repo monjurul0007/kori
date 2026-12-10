@@ -631,6 +631,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Is Fallback */
+            is_fallback: boolean;
             kind: components["schemas"]["CategoryKind"];
             /** Name */
             name: string;
@@ -721,6 +723,8 @@ export interface components {
             /** Amount */
             amount: string;
             category: components["schemas"]["CategoryRef"];
+            /** Category Confidence */
+            category_confidence: number | null;
             category_source: components["schemas"]["CategorySource"];
         };
         /** LoginRequest */
@@ -1031,7 +1035,10 @@ export interface components {
         };
         /**
          * TransactionIn
-         * @description Send either `category_id` (one line) or `lines` (a split), never both.
+         * @description Send `category_id` (one line) or `lines` (a split), never both.
+         *
+         *     On create, sending neither leaves the category to Kori: one line on the fallback category,
+         *     marked `category_source = default`. An update always needs a category.
          */
         TransactionIn: {
             /**
@@ -1052,6 +1059,8 @@ export interface components {
              * Format: date
              */
             occurred_on: string;
+            /** @default manual */
+            origin: components["schemas"]["TransactionOrigin"];
             /** Payment Method Id */
             payment_method_id?: string | null;
             /**
@@ -1061,6 +1070,12 @@ export interface components {
             tags: string[];
             type: components["schemas"]["TransactionType"];
         };
+        /**
+         * TransactionOrigin
+         * @description What a client may claim about a new transaction; the other sources are server-only.
+         * @enum {string}
+         */
+        TransactionOrigin: "manual" | "ai";
         /** TransactionOut */
         TransactionOut: {
             /** Amount */
@@ -1227,6 +1242,7 @@ export type SchemaTagOut = components['schemas']['TagOut'];
 export type SchemaTagUpdate = components['schemas']['TagUpdate'];
 export type SchemaTotals = components['schemas']['Totals'];
 export type SchemaTransactionIn = components['schemas']['TransactionIn'];
+export type SchemaTransactionOrigin = components['schemas']['TransactionOrigin'];
 export type SchemaTransactionOut = components['schemas']['TransactionOut'];
 export type SchemaTransactionPage = components['schemas']['TransactionPage'];
 export type SchemaTransactionSource = components['schemas']['TransactionSource'];

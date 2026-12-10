@@ -19,6 +19,8 @@ make seed   # = kori seed --email demo@kori.local --months 6 --seed 42 --reset
 - With `KORI_ENV=production` the command refuses unless `--i-know-this-is-prod` is passed. It should
   never be needed.
 - Rows are written through `create_transaction` with `source='seed'` and `category_source='seed'`.
+  Afterwards the three newest single-line expenses are marked `category_source='ai'` with a
+  confidence of 0.92, so the AI badge (M3-13) has examples locally.
 
 ## Determinism
 

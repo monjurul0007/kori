@@ -11,7 +11,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from kori.categories.models import Category
-from kori.common.enums import CategorySource, TransactionSource, TransactionType
+from kori.categories.service import get_fallback_category
+from kori.common.enums import CategoryKind, CategorySource, TransactionSource, TransactionType
 from kori.common.errors import NotFoundError, UnprocessableError, field_error
 from kori.common.money import format_taka, parse_taka
 from kori.common.pagination import Cursor, InvalidCursorError, decode_cursor, encode_cursor
@@ -171,6 +172,10 @@ def create_transaction(
 ) -> Transaction:
     """The API always uses the defaults; the seed marks its rows `seed`, and the recurring
     materializer (M2-09) sets `recurring_rule_id`, which is not part of the public schema."""
+    if data.leaves_category_to_kori:
+        fallback = get_fallback_category(db, user, CategoryKind(data.type.value))
+        data = data.model_copy(update={"category_id": fallback.id})
+        category_source = CategorySource.DEFAULT
     _validate(db, user, data)
     return _save(db, user, None, data, source, category_source, recurring_rule_id)
 
@@ -189,6 +194,11 @@ def update_transaction(
     data: TransactionIn,
 ) -> Transaction:
     tx = get_transaction(db, user, id)
+    if data.leaves_category_to_kori:
+        # Editing makes every line the user's choice, so an edit can never hand a line back to Kori.
+        raise UnprocessableError(
+            [field_error(["body", "category_id"], "A category is required", "missing")]
+        )
     _validate(db, user, data)
     return _save(db, user, tx, data)
 

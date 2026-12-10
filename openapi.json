@@ -327,6 +327,10 @@
             "title": "Id",
             "type": "string"
           },
+          "is_fallback": {
+            "title": "Is Fallback",
+            "type": "boolean"
+          },
           "kind": {
             "$ref": "#/components/schemas/CategoryKind"
           },
@@ -346,7 +350,8 @@
           "icon",
           "color",
           "sort_order",
-          "archived_at"
+          "archived_at",
+          "is_fallback"
         ],
         "title": "CategoryOut",
         "type": "object"
@@ -539,6 +544,17 @@
           "category": {
             "$ref": "#/components/schemas/CategoryRef"
           },
+          "category_confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Confidence"
+          },
           "category_source": {
             "$ref": "#/components/schemas/CategorySource"
           }
@@ -546,7 +562,8 @@
         "required": [
           "category",
           "amount",
-          "category_source"
+          "category_source",
+          "category_confidence"
         ],
         "title": "LineOut",
         "type": "object"
@@ -1352,7 +1369,7 @@
         "type": "object"
       },
       "TransactionIn": {
-        "description": "Send either `category_id` (one line) or `lines` (a split), never both.",
+        "description": "Send `category_id` (one line) or `lines` (a split), never both.\n\nOn create, sending neither leaves the category to Kori: one line on the fallback category,\nmarked `category_source = default`. An update always needs a category.",
         "properties": {
           "amount": {
             "examples": [
@@ -1420,6 +1437,10 @@
             "title": "Occurred On",
             "type": "string"
           },
+          "origin": {
+            "$ref": "#/components/schemas/TransactionOrigin",
+            "default": "manual"
+          },
           "payment_method_id": {
             "anyOf": [
               {
@@ -1452,6 +1473,15 @@
         ],
         "title": "TransactionIn",
         "type": "object"
+      },
+      "TransactionOrigin": {
+        "description": "What a client may claim about a new transaction; the other sources are server-only.",
+        "enum": [
+          "manual",
+          "ai"
+        ],
+        "title": "TransactionOrigin",
+        "type": "string"
       },
       "TransactionOut": {
         "properties": {
